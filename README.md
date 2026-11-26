@@ -8,8 +8,8 @@
 **EvalSeal** is a Midnight Network zero-knowledge protocol that lets AI labs cryptographically prove both **benchmark scores** and **contamination-free training splits** — without revealing ground-truth answers, model weights, per-question outputs, or proprietary training corpora.
 
 - **Live Interactive App (Real Compiled Compact WASM VM):** https://loganz2.github.io/evalseal/
+- **Demo Video (YouTube · 2m22s HD walkthrough):** https://youtu.be/giASa_QmpLc · [`docs/evalseal-demo.mp4`](docs/evalseal-demo.mp4)
 - **Standalone Pitch Deck (HTML / Print PDF):** https://loganz2.github.io/evalseal/slides.html · [`docs/EvalSeal-Deck.pdf`](docs/EvalSeal-Deck.pdf)
-- **Demo Video (~2 min walkthrough):** [`docs/evalseal-demo.mp4`](docs/evalseal-demo.mp4)
 - **Compact Smart Contract:** [`contract/src/evalseal.compact`](contract/src/evalseal.compact) (507 lines · 10 impure circuits + 9 pure circuits · compiled with `compactc v0.36.1`)
 
 ---

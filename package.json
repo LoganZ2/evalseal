@@ -1,0 +1,19 @@
+{
+  "name": "evalseal",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "description": "Zero-knowledge contamination-free AI benchmark evaluation and selective disclosure protocol on Midnight Network",
+  "workspaces": [
+    "contract",
+    "web"
+  ],
+  "scripts": {
+    "compact": "npm --workspace contract run compact",
+    "compact:fast": "npm --workspace contract run compact:fast",
+    "build": "npm --workspace contract run build && npm --workspace web run build",
+    "test": "npm --workspace contract run test",
+    "typecheck": "npm --workspace contract run typecheck && npm --workspace web run typecheck"
+  }
+}

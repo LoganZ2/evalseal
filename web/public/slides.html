@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EvalSeal — Midnight Buildathon Wave 3 Pitch Deck</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --paper: #faf9f5;
+        --ink: #141413;
+        --muted: #57554e;
+        --rule: #dcd8cc;
+        --obsidian: #121210;
+        --vermilion: #d92d20;
+        --emerald: #0b6e4f;
+        --cobalt: #1d4ed8;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: #1c1c18;
+        color: var(--ink);
+        font-family: 'IBM Plex Sans', sans-serif;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 28px;
+        padding: 32px 20px 64px;
+      }
+      .toolbar {
+        position: sticky;
+        top: 16px;
+        z-index: 20;
+        background: var(--obsidian);
+        color: #f3f1ea;
+        border: 1px solid #35352e;
+        padding: 8px 16px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        font-family: 'IBM Plex Mono', monospace;
+        font-size: 12px;
+      }
+      .toolbar a, .toolbar button {
+        background: #242420;
+        color: #f3f1ea;
+        border: 1px solid #44443b;
+        padding: 5px 10px;
+        font-family: inherit;
+        font-size: 11px;
+        text-decoration: none;
+        cursor: pointer;
+      }
+      .slide {
+        width: 1120px;
+        max-width: 100%;
+        min-height: 630px;
+        background: var(--paper);
+        border: 1px solid #2b2b25;
+        display: grid;
+        grid-template-columns: 76px 1fr;
+        page-break-after: always;
+        break-after: page;
+      }
+      .slide.dark {
+        background: var(--obsidian);
+        color: #f3f1ea;
+      }
+      .slide-spine {
+        background: var(--obsidian);
+        color: #9b988e;
+        border-right: 1px solid #2a2a25;
+        padding: 28px 14px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        align-items: center;
+        font-family: 'IBM Plex Mono', monospace;
+        font-size: 11px;
+        letter-spacing: 0.12em;
+      }
+      .slide-num {
+        color: var(--vermilion);
+        font-weight: 600;
+        font-size: 14px;
+      }
+      .vertical {
+        writing-mode: vertical-rl;
+        transform: rotate(180deg);
+      }
+      .slide-body {
+        padding: 46px 56px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .kicker {
+        font-family: 'IBM Plex Mono', monospace;
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #848178;
+      }
+      h1, h2 {
+        font-family: 'Newsreader', Georgia, serif;
+        font-weight: 500;
+        line-height: 1.08;
+        letter-spacing: -0.025em;
+        margin: 14px 0 22px;
+      }
+      h1 { font-size: 52px; }
+      h2 { font-size: 38px; }
+      .lead { font-size: 18px; color: var(--muted); max-width: 64ch; line-height: 1.55; }
+      .dark .lead { color: #b7b4a8; }
+      ul {
+        margin: 0;
+        padding-left: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        font-size: 16px;
+        color: var(--muted);
+      }
+      .dark ul { color: #cbc8bc; }
+      ul strong { color: var(--ink); }
+      .dark ul strong { color: #ffffff; }
+      .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 12px; }
+      .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 16px; }
+      .box {
+        border: 1px solid var(--rule);
+        background: #ffffff;
+        padding: 20px;
+      }
+      .box-dark {
+        border: 1px solid #2c2c25;
+        background: var(--obsidian);
+        color: #f3f1ea;
+        padding: 20px;
+      }
+      .box h3, .box-dark h3 {
+        margin: 0 0 8px;
+        font-size: 15px;
+        font-family: 'IBM Plex Mono', monospace;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+      }
+      .box p, .box-dark p { margin: 0; font-size: 14px; line-height: 1.5; }
+      .box p { color: var(--muted); }
+      .box-dark p { color: #b7b4a8; }
+      .mono { font-family: 'IBM Plex Mono', monospace; }
+      .callout {
+        background: var(--obsidian);
+        color: #f3f1ea;
+        border-left: 4px solid var(--vermilion);
+        padding: 14px 18px;
+        font-family: 'IBM Plex Mono', monospace;
+        font-size: 13px;
+      }
+      .dark .callout {
+        background: #1c1c18;
+        border-left-color: #10b981;
+      }
+      .foot {
+        display: flex;
+        justify-content: space-between;
+        border-top: 1px solid var(--rule);
+        padding-top: 14px;
+        font-family: 'IBM Plex Mono', monospace;
+        font-size: 11px;
+        color: #848178;
+      }
+      .dark .foot { border-top-color: #2a2a25; }
+      table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+      th, td { padding: 10px 12px; border: 1px solid var(--rule); text-align: left; }
+      th { background: #f2f0e8; font-family: 'IBM Plex Mono', monospace; font-size: 11px; text-transform: uppercase; }
+      @media print {
+        @page { size: 1120px 630px; margin: 0; }
+        body { padding: 0; gap: 0; background: #fff; }
+        .toolbar { display: none; }
+        .slide { border: none; width: 1120px; height: 630px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="toolbar">
+      <span>EVAL/SEAL · MIDNIGHT BUILDATHON WAVE 3 PITCH DECK (8 SLIDES)</span>
+      <button onclick="window.print()">PRINT / SAVE PDF</button>
+      <a href="./index.html">← LIVE APP</a>
+    </div>
+
+    <!-- SLIDE 1 -->
+    <section class="slide dark">
+      <div class="slide-spine">
+        <span class="slide-num">01</span>
+        <span class="vertical">EVAL/SEAL · MIDNIGHT</span>
+        <span>08</span>
+      </div>
+      <div class="slide-body">
+        <div>
+          <div class="kicker">MIDNIGHT BUILDATHON WAVE 3 · COMPACT 0.28 / TOOLCHAIN 0.36.1</div>
+          <h1>EvalSeal</h1>
+          <p class="lead" style="font-size: 24px; color: #f3f1ea; margin-bottom: 18px;">
+            Zero-Knowledge Contamination-Free AI Benchmark &amp; Private Evaluation Protocol
+          </p>
+          <p class="lead">
+            Prove AI model scores and clean training-data splits in zero knowledge on Midnight Network — without revealing test answers, model weights, or proprietary datasets.
+          </p>
+        </div>
+        <div>
+          <div class="callout">
+            10 Compiled Compact Circuits · Sorted-Merkle Non-Membership Proofs · 26/26 Tests Passing · 0 / 84 Secrets Leaked · Apache-2.0
+          </div>
+          <div class="foot" style="margin-top: 18px;">
+            <span>github.com/LoganZ2/evalseal</span>
+            <span>LIVE IN-BROWSER MIDNIGHT COMPACT VM</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 2 -->
+    <section class="slide">
+      <div class="slide-spine">
+        <span class="slide-num">02</span>
+        <span class="vertical">THE PROBLEM</span>
+        <span>08</span>
+      </div>
+      <div class="slide-body">
+        <div>
+          <div class="kicker">SLIDE 02 · WHY AI BENCHMARKS ARE BROKEN</div>
+          <h2>Public leaderboards fail the moment stakes become real.</h2>
+          <div class="grid-3">
+            <div class="box">
+              <h3 style="color: var(--vermilion);">01 · Contamination</h3>
+              <p>Benchmark questions leak into web scrapes and pretraining corpora. Models memorize answers and post 99% scores while failing on real clinical or financial cases.</p>
+            </div>
+            <div class="box">
+              <h3 style="color: var(--vermilion);">02 · Cherry-Picking</h3>
+              <p>Self-reported evaluations hide failing subsets, while public per-question grading APIs allow adversaries to probe and extract ground-truth keys.</p>
+            </div>
+            <div class="box">
+              <h3 style="color: var(--vermilion);">03 · Transparency Trap</h3>
+              <p>Putting test answers or training corpora on Ethereum/Solana instantly ruins every participant&apos;s IP. Centralized eval SaaS forces blind trust.</p>
+            </div>
+          </div>
+        </div>
+        <div class="callout">
+          Hospitals, banks (SR 11-7), and EU AI Act regulators need cryptographic proof of clean evaluation WITHOUT forcing anyone to open-source crown-jewel IP.
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 3 -->
+    <section class="slide">
+      <div class="slide-spine">
+        <span class="slide-num">03</span>
+        <span class="vertical">DUAL LEDGER</span>
+        <span>08</span>
+      </div>
+      <div class="slide-body">
+        <div>
+          <div class="kicker">SLIDE 03 · WHY MIDNIGHT NETWORK</div>
+          <h2>Midnight&apos;s Dual-Ledger Privacy Model</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>Data Artifact</th>
+                <th>State Plane</th>
+                <th>Midnight Mechanism</th>
+                <th>Why This Boundary Matters</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Questions, Ground-Truth Answers &amp; Salts</strong></td>
+                <td class="mono" style="color: #b45309; font-weight: 600;">PRIVATE WITNESS</td>
+                <td class="mono">itemTree&lt;10&gt; + getEvalItemWitness</td>
+                <td>Preserves benchmark value forever — zero raw answers on-chain.</td>
+              </tr>
+              <tr>
+                <td><strong>Per-Question Pass/Fail &amp; Model Outputs</strong></td>
+                <td class="mono" style="color: #b45309; font-weight: 600;">PRIVATE WITNESS</td>
+                <td class="mono">submitEvalBatch (4-item atomic)</td>
+                <td>Prevents oracle probing while nullifiers block cherry-picking.</td>
+              </tr>
+              <tr>
+                <td><strong>Held-Out Canaries &amp; Training Corpus</strong></td>
+                <td class="mono" style="color: #b45309; font-weight: 600;">PRIVATE WITNESS</td>
+                <td class="mono">derivePathIndex10 + canaryTree&lt;6&gt;</td>
+                <td>Proves zero contamination without disclosing training shards.</td>
+              </tr>
+              <tr>
+                <td><strong>Certified Score (bps) &amp; Pass/Fail</strong></td>
+                <td class="mono" style="color: var(--cobalt); font-weight: 600;">PUBLIC LEDGER</td>
+                <td class="mono">certifiedModels / certifiedScoreBps</td>
+                <td>Anyone verifies exact score &amp; clean-split proof in O(1).</td>
+              </tr>
+              <tr>
+                <td><strong>Regulatory Deep-Dive Audit Bundle</strong></td>
+                <td class="mono" style="color: var(--emerald); font-weight: 600;">SELECTIVE DISCLOSURE</td>
+                <td class="mono">grantSelectiveDisclosure</td>
+                <td>Encrypted verifiable receipt exclusively for FDA / EU auditors.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="foot">
+          <span>PRIVATE WITNESS STATE NEVER LEAVES PROVER DEVICE</span>
+          <span>MIDNIGHT COMPACT 0.28</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 4 -->
+    <section class="slide">
+      <div class="slide-spine">
+        <span class="slide-num">04</span>
+        <span class="vertical">NON-MEMBERSHIP</span>
+        <span>08</span>
+      </div>
+      <div class="slide-body">
+        <div>
+          <div class="kicker">SLIDE 04 · CRYPTOGRAPHIC INNOVATION I</div>
+          <h2>Sorted-Merkle Non-Membership Against Contamination</h2>
+          <div class="grid-2">
+            <div class="box-dark">
+              <h3 style="color: #f59e0b;">In-Circuit Math (proveCanaryExclusion)</h3>
+              <p class="mono" style="font-size: 12.5px; color: #f3f1ea; line-height: 1.75;">
+                1. Verify canary ∈ canaryTree&lt;6&gt; (hidden)<br />
+                2. Emit unlinkable canaryNullifier(labSk)<br />
+                3. leftIdx  = derivePathIndex10(leftPath)<br />
+                4. rightIdx = derivePathIndex10(rightPath)<br />
+                5. Verify leftLeaf, rightLeaf ∈ trainingRoot<br />
+                6. Assert ONE of 3 boundary modes:<br />
+                &nbsp;&nbsp;M0: leftIdx + 1 == rightIdx ∧ L &lt; C &lt; R<br />
+                &nbsp;&nbsp;M1: leftIdx == 0 ∧ C &lt; L (BELOW_MIN)<br />
+                &nbsp;&nbsp;M2: rightIdx + 1 == size ∧ R &lt; C (ABOVE_MAX)
+              </p>
+            </div>
+            <div class="box">
+              <h3 style="color: var(--emerald);">Why Cheaters Cannot Escape</h3>
+              <ul style="font-size: 14px; gap: 10px;">
+                <li><strong>Pre-Committed Root:</strong> Training corpus root is locked on-chain in <code className="mono">registerModelRun</code> before proving canaries.</li>
+                <li><strong>No Index Forgery:</strong> Leaf positions are derived cryptographically from Merkle <code className="mono">goes_left</code> bits inside the circuit.</li>
+                <li><strong>1 Leaked Canary = Impossible Proof:</strong> If canary <code className="mono">C</code> is in the tree, strict inequality <code className="mono">L &lt; C &lt; R</code> has zero valid adjacent witnesses.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div class="callout">
+          Live Demo catches ShortcutMed-Leaked-7B (100% memorized score, Canary CAN-02 leaked at leaf #5) directly inside the Compact circuit!
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 5 -->
+    <section class="slide">
+      <div class="slide-spine">
+        <span class="slide-num">05</span>
+        <span class="vertical">BATCHED ZK EVAL</span>
+        <span>08</span>
+      </div>
+      <div class="slide-body">
+        <div>
+          <div class="kicker">SLIDE 05 · CRYPTOGRAPHIC INNOVATION II</div>
+          <h2>Anti-Probing 4-Item ZK Batches &amp; Exact Score Math</h2>
+          <ul>
+            <li><strong>4-Item Atomic Grading (<code class="mono">submitEvalBatch</code>):</strong> Grades 4 private Q&amp;A outputs against hidden ground-truth hashes inside ZK and discloses ONLY the aggregate pass count (<code class="mono">0..4</code>). An observer watching the Midnight ledger cannot tell which individual item failed.</li>
+            <li><strong>Unlinkable Domain Nullifiers:</strong> Every scored item and proven canary publishes a domain-separated nullifier keyed by <code class="mono">labSk</code> + <code class="mono">modelRunId</code> — blocking cherry-picking and item replay while keeping cross-lab evaluations unlinkable.</li>
+            <li><strong>Zero-Tolerance Floor-Division Enforcement (<code class="mono">finalizeCertification</code>):</strong> On-chain arithmetic proves <code class="mono">bps * requiredItems &lt;= passed * 10000 &lt; (bps + 1) * requiredItems</code>. Claiming even +1 bps above exact truth is cryptographically rejected.</li>
+            <li><strong>Selective Auditor Disclosure (<code class="mono">grantSelectiveDisclosure</code>):</strong> Remains callable even after <code class="mono">freezeBenchmark</code>, letting certified labs issue encrypted audit bundles to FDA / EU AI Act reviewers at any future date.</li>
+          </ul>
+        </div>
+        <div class="foot">
+          <span>BIT-FOR-BIT INDISTINGUISHABILITY VERIFIED IN PRIVACY-ATTACKS.TEST.TS</span>
+          <span>EXACT INTEGER ARITHMETIC</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 6 -->
+    <section class="slide">
+      <div class="slide-spine">
+        <span class="slide-num">06</span>
+        <span class="vertical">ENGINEERING &amp; QA</span>
+        <span>08</span>
+      </div>
+      <div class="slide-body">
+        <div>
+          <div class="kicker">SLIDE 06 · REAL TOOLCHAIN &amp; SECURITY VERIFICATION</div>
+          <h2>Built, Compiled &amp; Stress-Tested End-to-End</h2>
+          <div class="grid-3">
+            <div class="box">
+              <h3>Compact 0.36.1</h3>
+              <p><strong>507-line</strong> <code class="mono">evalseal.compact</code> compiled cleanly with full ZKIR-v3 and all 10 Halo2 verifier/prover keys generated natively on <code class="mono">compact-runtime@0.21.0</code>.</p>
+            </div>
+            <div class="box">
+              <h3>26/26 Vitest Passing</h3>
+              <p>4 automated suites covering constructor bounds, RBAC, all 3 exclusion modes, contaminated-corpus rejection, non-terminating <code class="mono">5/12 = 4166 bps</code> precision, replay, and freeze rules.</p>
+            </div>
+            <div class="box">
+              <h3>0 / 84 Secrets Leaked</h3>
+              <p>Empirical adversary scanner inspects serialized public ledger + raw WASM <code class="mono">ContractState</code> across 84 private secrets (answers, salts, keys, docs) — 0 leaks confirmed.</p>
+            </div>
+          </div>
+        </div>
+        <div class="callout">
+          Zero-setup browser demo executes the ACTUAL compiled Midnight Compact contract via WebAssembly + includes Lace DApp Connector detection.
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 7 -->
+    <section class="slide">
+      <div class="slide-spine">
+        <span class="slide-num">07</span>
+        <span class="vertical">BUSINESS MODEL</span>
+        <span>08</span>
+      </div>
+      <div class="slide-body">
+        <div>
+          <div class="kicker">SLIDE 07 · COMMERCIAL VIABILITY &amp; MARKET</div>
+          <h2>Monetizing Private Benchmarks Without Burning Answer Keys</h2>
+          <div class="grid-2">
+            <div class="box">
+              <h3>Target Enterprise Customers</h3>
+              <ul style="font-size: 14px; gap: 10px;">
+                <li><strong>Clinical AI &amp; Health Systems:</strong> Pre-deployment safety certification (MedGuard / FDA SaMD).</li>
+                <li><strong>Financial Institutions:</strong> SR 11-7 independent model risk governance &amp; vendor validation.</li>
+                <li><strong>Benchmark Owners:</strong> ARC, FrontierMath, MedQA &amp; domain consortia protecting private test suites.</li>
+              </ul>
+            </div>
+            <div class="box">
+              <h3>Protocol Revenue &amp; Moat</h3>
+              <ul style="font-size: 14px; gap: 10px;">
+                <li><strong>Certification Fees:</strong> $500–$5,000 per model run certified on Midnight, split between benchmark owner &amp; protocol.</li>
+                <li><strong>Enterprise Verifier API:</strong> Automated on-chain badge &amp; CI/CD deployment gating for procurement teams.</li>
+                <li><strong>Midnight Moat:</strong> Only dual-ledger ZK lets benchmarks stay private forever while remaining publicly verifiable.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div class="foot">
+          <span>REGULATED AI ASSURANCE MARKET · EU AI ACT ENFORCEMENT 2026–2027</span>
+          <span>SUSTAINABLE PROTOCOL ECONOMICS</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 8 -->
+    <section class="slide dark">
+      <div class="slide-spine">
+        <span class="slide-num">08</span>
+        <span class="vertical">ROADMAP</span>
+        <span>08</span>
+      </div>
+      <div class="slide-body">
+        <div>
+          <div class="kicker">SLIDE 08 · EXECUTION ROADMAP</div>
+          <h2>From Wave 3 Prototype to Midnight Mainnet Standard</h2>
+          <ul>
+            <li><strong>Wave 3 (Shipped Today):</strong> Full Compact 0.28 contract (10 impure + 9 pure circuits), depth-10 Sorted-Merkle prover, TypeScript SDK, 26 passing adversarial tests, Lace DApp Connector adapter, and live interactive in-browser Midnight VM.</li>
+            <li><strong>Phase 2 (Midnight Testnet / Preprod):</strong> Deploy EvalSeal to Midnight testnet with remote Halo2 proving server, scale corpus tree depth to 20 (1M+ dataset shards), and ship Python CLI hooks for HuggingFace &amp; vLLM evaluation harnesses.</li>
+            <li><strong>Phase 3 (Mainnet Ecosystem):</strong> Multi-benchmark registry, staked benchmark availability SLAs, semantic-equivalence LLM-judge commitments, and turnkey FDA / EU AI Act selective-disclosure auditor portals.</li>
+          </ul>
+        </div>
+        <div>
+          <div class="callout">
+            Open Source (Apache-2.0) · github.com/LoganZ2/evalseal · Live Demo: loganz2.github.io/evalseal/
+          </div>
+          <div class="foot" style="margin-top: 18px;">
+            <span>EVALSEAL · BUILT FOR MIDNIGHT NETWORK</span>
+            <span>THANK YOU</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </body>
+</html>

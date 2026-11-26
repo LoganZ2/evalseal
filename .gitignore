@@ -1,0 +1,10 @@
+node_modules/
+dist/
+coverage/
+.vite/
+*.tsbuildinfo
+.DS_Store
+
+# Large binary Halo2/ZK prover keys (~238MB total) are generated locally via `npm run compact`
+# Verifier keys (*.verifier), ZKIR (*.zkir/*.bzkir), and compiled JS/TS artifacts ARE committed.
+contract/src/managed/**/keys/*.prover

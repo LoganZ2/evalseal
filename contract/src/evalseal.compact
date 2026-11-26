@@ -1,0 +1,507 @@
+// EvalSeal: Zero-Knowledge Contamination-Free AI Benchmark & Private Evaluation Protocol
+// SPDX-License-Identifier: Apache-2.0
+//
+// Dual-Ledger Privacy Model on Midnight Network (Compact 0.28 / Toolchain 0.36.1 / Ledger 9)
+//
+// PRIVATE (local witness & private state — NEVER leaves the prover's device):
+//   - Owner secret key (`ownerSk`) and AI lab secret key (`labSk`)
+//   - Benchmark questions (`questionHash`), ground-truth answers (`answerHash`), and 256-bit item salts
+//   - Model outputs (`modelAnswerHash`) and per-question pass/fail results
+//   - Evaluation item Merkle inclusion paths inside `itemTree`
+//   - Held-out contamination canary keys (`canaryKey`), blinding salts (`canarySalt`), and Merkle paths in `canaryTree`
+//   - Adjacent sorted training-corpus leaf keys (`leftKey`, `rightKey`) and Merkle paths in `trainingCorpusRoot`
+//   - Selective auditor disclosure keys & encrypted artifact bundle hashes
+//
+// PUBLIC (Midnight on-chain ledger — verifiable by any enterprise buyer or regulator):
+//   - Sealed benchmark metadata (`benchmarkId`, `benchmarkName`, `passThresholdBps`, `requiredItems`, `canaryCount`)
+//   - Hiding Merkle trees of eval item commitments (`itemTree`) and canary commitments (`canaryTree`)
+//   - Accredited lab key commitments (`registeredLabs`), never raw secret keys
+//   - Pre-evaluation model run commitments (`trainingManifestRoots[modelRunId]` as exact Field Merkle root)
+//   - Domain-separated nullifiers (`itemNullifiers`, `canaryNullifiers`) preventing cherry-picking or replay
+//     without disclosing WHICH benchmark item or WHICH canary was proven
+//   - Aggregate verified 4-item batch counters (`scoredItems`, `passedItems`, `cleanSplitVerified`)
+//   - Immutable final certification (`certifiedModels`, `certifiedScoreBps`) and selective disclosure commitments
+
+pragma language_version >= 0.28.0;
+
+import CompactStandardLibrary;
+
+export enum BenchmarkPhase {
+  SETUP,
+  ACTIVE,
+  FROZEN
+}
+
+export struct EvalItemWitness {
+  questionHash: Bytes<32>;
+  answerHash: Bytes<32>;
+  itemSalt: Bytes<32>;
+  modelAnswerHash: Bytes<32>;
+  merklePath: MerkleTreePath<10, Bytes<32>>;
+}
+
+export struct CanaryExclusionWitness {
+  canaryKey: Uint<128>;
+  canarySalt: Bytes<32>;
+  canaryPath: MerkleTreePath<6, Bytes<32>>;
+  // Sorted-Merkle non-membership proof mode against the lab's committed `trainingManifestRoots[modelRunId]`:
+  //   0 = interior gap:  leftIdx + 1 == rightIdx AND leftKey < canaryKey < rightKey
+  //   1 = below minimum: leftIdx == 0 AND canaryKey < leftKey
+  //   2 = above maximum: rightIdx + 1 == corpusSize AND rightKey < canaryKey
+  // Note: `leftIdx` and `rightIdx` are derived directly inside the ZK circuit from the Merkle path
+  // `goes_left` bits — a dishonest prover cannot forge or reuse positions.
+  mode: Uint<8>;
+  leftKey: Uint<128>;
+  leftPath: MerkleTreePath<10, Bytes<32>>;
+  rightKey: Uint<128>;
+  rightPath: MerkleTreePath<10, Bytes<32>>;
+}
+
+export struct DisclosureWitness {
+  auditorPubKey: Bytes<32>;
+  encryptedBundleHash: Bytes<32>;
+  disclosureSalt: Bytes<32>;
+}
+
+// ── Sealed benchmark configuration (immutable after deploy) ──────────────────
+export sealed ledger benchmarkId: Bytes<32>;
+export sealed ledger benchmarkName: Opaque<"string">;
+export sealed ledger ownerCommitment: Bytes<32>;
+export sealed ledger passThresholdBps: Uint<16>;
+export sealed ledger requiredBatches: Uint<8>;
+export sealed ledger requiredItems: Uint<16>;
+export sealed ledger canaryCount: Uint<16>;
+
+// ── Benchmark lifecycle & hidden commitments ─────────────────────────────────
+export ledger phase: BenchmarkPhase;
+export ledger itemTree: HistoricMerkleTree<10, Bytes<32>>;
+export ledger committedItemSet: Set<Bytes<32>>;
+export ledger committedItems: Counter;
+export ledger canaryTree: HistoricMerkleTree<6, Bytes<32>>;
+export ledger committedCanarySet: Set<Bytes<32>>;
+export ledger committedCanaries: Counter;
+
+// ── Lab accreditation & model evaluation runs ────────────────────────────────
+export ledger registeredLabs: Set<Bytes<32>>;
+export ledger modelOwners: Map<Bytes<32>, Bytes<32>>;
+export ledger modelWeightsCommitments: Map<Bytes<32>, Bytes<32>>;
+export ledger trainingManifestRoots: Map<Bytes<32>, Field>;
+export ledger trainingManifestSizes: Map<Bytes<32>, Uint<32>>;
+
+// ── Contamination-free & batched evaluation accounting ───────────────────────
+export ledger cleanSplitVerified: Map<Bytes<32>, Counter>;
+export ledger scoredItems: Map<Bytes<32>, Counter>;
+export ledger passedItems: Map<Bytes<32>, Counter>;
+export ledger itemNullifiers: Set<Bytes<32>>;
+export ledger canaryNullifiers: Set<Bytes<32>>;
+
+// ── Immutable certifications & selective auditor disclosures ─────────────────
+export ledger certifiedModels: Map<Bytes<32>, Boolean>;
+export ledger certifiedScoreBps: Map<Bytes<32>, Uint<16>>;
+export ledger totalCertified: Counter;
+export ledger disclosureCommitments: Map<Bytes<32>, Bytes<32>>;
+
+// ── Private witnesses (never stored on-chain) ────────────────────────────────
+witness localSecretKey(): Bytes<32>;
+witness getEvalItemWitness(slotIndex: Uint<8>): EvalItemWitness;
+witness getCanaryExclusionWitness(): CanaryExclusionWitness;
+witness getDisclosureWitness(modelRunId: Bytes<32>): DisclosureWitness;
+
+// ── Constructor ──────────────────────────────────────────────────────────────
+constructor(
+  id: Bytes<32>,
+  name: Opaque<"string">,
+  thresholdBps: Uint<16>,
+  batchesRequired: Uint<8>,
+  totalCanaries: Uint<16>
+) {
+  const dThreshold = disclose(thresholdBps);
+  const dBatches = disclose(batchesRequired);
+  const dCanaries = disclose(totalCanaries);
+  assert(dThreshold > 0 && dThreshold <= 10000, "EvalSeal: passThresholdBps must be in 1..10000");
+  assert(dBatches >= 1 && dBatches <= 255, "EvalSeal: requiredBatches must be in 1..255");
+  assert(dCanaries >= 1 && dCanaries <= 64, "EvalSeal: canaryCount must be in 1..64");
+
+  const dId = disclose(id);
+  benchmarkId = dId;
+  benchmarkName = disclose(name);
+  ownerCommitment = disclose(deriveOwnerCommitment(dId, localSecretKey()));
+  passThresholdBps = dThreshold;
+  requiredBatches = dBatches;
+  requiredItems = ((dBatches as Uint<16>) * (4 as Uint<16>)) as Uint<16>;
+  canaryCount = dCanaries;
+  phase = BenchmarkPhase.SETUP;
+}
+
+// ── Pure cryptographic commitment, nullifier & Merkle-index circuits ─────────
+
+export pure circuit deriveOwnerCommitment(id: Bytes<32>, sk: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<3, Bytes<32>>>([pad(32, "evalseal:owner:v1"), id, sk]);
+}
+
+export pure circuit deriveLabCommitment(id: Bytes<32>, sk: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<3, Bytes<32>>>([pad(32, "evalseal:lab:v1"), id, sk]);
+}
+
+export pure circuit computeEvalItemCommitment(
+  id: Bytes<32>,
+  questionHash: Bytes<32>,
+  answerHash: Bytes<32>,
+  itemSalt: Bytes<32>
+): Bytes<32> {
+  return persistentHash<Vector<5, Bytes<32>>>([
+    pad(32, "evalseal:item:v1"),
+    id,
+    questionHash,
+    answerHash,
+    itemSalt
+  ]);
+}
+
+export pure circuit computeCanaryCommitment(
+  id: Bytes<32>,
+  canaryKey: Uint<128>,
+  canarySalt: Bytes<32>
+): Bytes<32> {
+  return persistentHash<Vector<4, Bytes<32>>>([
+    pad(32, "evalseal:canary:v1"),
+    id,
+    canaryKey as Field as Bytes<32>,
+    canarySalt
+  ]);
+}
+
+export pure circuit computeCorpusLeaf(
+  corpusKey: Uint<128>,
+  leafIndex: Uint<32>
+): Bytes<32> {
+  return persistentHash<Vector<3, Bytes<32>>>([
+    pad(32, "evalseal:corpus-leaf:v1"),
+    corpusKey as Field as Bytes<32>,
+    leafIndex as Field as Bytes<32>
+  ]);
+}
+
+export pure circuit computeItemNullifier(
+  id: Bytes<32>,
+  modelRunId: Bytes<32>,
+  itemCommitment: Bytes<32>,
+  labSk: Bytes<32>
+): Bytes<32> {
+  return persistentHash<Vector<5, Bytes<32>>>([
+    pad(32, "evalseal:item-null:v1"),
+    id,
+    modelRunId,
+    itemCommitment,
+    labSk
+  ]);
+}
+
+export pure circuit computeCanaryNullifier(
+  id: Bytes<32>,
+  modelRunId: Bytes<32>,
+  canaryCommitment: Bytes<32>,
+  labSk: Bytes<32>
+): Bytes<32> {
+  return persistentHash<Vector<5, Bytes<32>>>([
+    pad(32, "evalseal:canary-null:v1"),
+    id,
+    modelRunId,
+    canaryCommitment,
+    labSk
+  ]);
+}
+
+export pure circuit computeDisclosureCommitment(
+  id: Bytes<32>,
+  modelRunId: Bytes<32>,
+  auditorPubKey: Bytes<32>,
+  encryptedBundleHash: Bytes<32>,
+  disclosureSalt: Bytes<32>
+): Bytes<32> {
+  return persistentHash<Vector<6, Bytes<32>>>([
+    pad(32, "evalseal:disclose:v1"),
+    id,
+    modelRunId,
+    auditorPubKey,
+    encryptedBundleHash,
+    disclosureSalt
+  ]);
+}
+
+export pure circuit derivePathIndex10(p: MerkleTreePath<10, Bytes<32>>): Uint<32> {
+  const b0 = p.path[0].goes_left ? (0 as Uint<32>) : (1 as Uint<32>);
+  const b1 = p.path[1].goes_left ? (0 as Uint<32>) : (2 as Uint<32>);
+  const b2 = p.path[2].goes_left ? (0 as Uint<32>) : (4 as Uint<32>);
+  const b3 = p.path[3].goes_left ? (0 as Uint<32>) : (8 as Uint<32>);
+  const b4 = p.path[4].goes_left ? (0 as Uint<32>) : (16 as Uint<32>);
+  const b5 = p.path[5].goes_left ? (0 as Uint<32>) : (32 as Uint<32>);
+  const b6 = p.path[6].goes_left ? (0 as Uint<32>) : (64 as Uint<32>);
+  const b7 = p.path[7].goes_left ? (0 as Uint<32>) : (128 as Uint<32>);
+  const b8 = p.path[8].goes_left ? (0 as Uint<32>) : (256 as Uint<32>);
+  const b9 = p.path[9].goes_left ? (0 as Uint<32>) : (512 as Uint<32>);
+  return (b0 + b1 + b2 + b3 + b4 + b5 + b6 + b7 + b8 + b9) as Uint<32>;
+}
+
+// ── Internal authorization & verification helpers ────────────────────────────
+
+circuit assertOwner(): [] {
+  assert(
+    ownerCommitment == deriveOwnerCommitment(benchmarkId, localSecretKey()),
+    "EvalSeal: caller is not the benchmark owner"
+  );
+}
+
+circuit assertRegisteredLab(): Bytes<32> {
+  const labComm = disclose(deriveLabCommitment(benchmarkId, localSecretKey()));
+  assert(registeredLabs.member(labComm), "EvalSeal: caller is not an accredited AI lab");
+  return labComm;
+}
+
+circuit assertModelRunOwner(modelRunId: Bytes<32>): Bytes<32> {
+  assert(modelOwners.member(modelRunId), "EvalSeal: unknown modelRunId");
+  const labComm = disclose(deriveLabCommitment(benchmarkId, localSecretKey()));
+  assert(modelOwners.lookup(modelRunId) == labComm, "EvalSeal: caller does not own this modelRunId");
+  return labComm;
+}
+
+circuit verifySingleEvalItem(
+  modelRunId: Bytes<32>,
+  slotIndex: Uint<8>,
+  labSk: Bytes<32>
+): Uint<8> {
+  const w = getEvalItemWitness(slotIndex);
+  const itemComm = computeEvalItemCommitment(benchmarkId, w.questionHash, w.answerHash, w.itemSalt);
+
+  // Verify private item commitment belongs to the committed benchmark Merkle tree
+  assert(w.merklePath.leaf == itemComm, "EvalSeal: item commitment mismatch with Merkle leaf");
+  const root = merkleTreePathRoot<10, Bytes<32>>(w.merklePath);
+  assert(itemTree.checkRoot(disclose(root)), "EvalSeal: invalid benchmark item Merkle proof");
+
+  // Unlinkable nullifier prevents cherry-picking / re-scoring the same item
+  const nullifier = disclose(computeItemNullifier(benchmarkId, modelRunId, itemComm, labSk));
+  assert(!itemNullifiers.member(nullifier), "EvalSeal: duplicate evaluation item in model run");
+  itemNullifiers.insert(nullifier);
+
+  // Private grading check inside ZK — never disclosed per item!
+  if (w.modelAnswerHash == w.answerHash) {
+    return 1 as Uint<8>;
+  } else {
+    return 0 as Uint<8>;
+  }
+}
+
+// ── Exported Benchmark Owner Circuits ────────────────────────────────────────
+
+export circuit commitEvalItem(itemCommitment: Bytes<32>): [] {
+  assertOwner();
+  assert(phase == BenchmarkPhase.SETUP, "EvalSeal: items can only be committed during SETUP");
+  assert(committedItems.read() < (requiredItems as Uint<64>), "EvalSeal: benchmark item quota reached");
+  const dComm = disclose(itemCommitment);
+  assert(!committedItemSet.member(dComm), "EvalSeal: duplicate item commitment");
+  committedItemSet.insert(dComm);
+  itemTree.insert(dComm);
+  committedItems.increment(1);
+}
+
+export circuit commitCanary(canaryCommitment: Bytes<32>): [] {
+  assertOwner();
+  assert(phase == BenchmarkPhase.SETUP, "EvalSeal: canaries can only be committed during SETUP");
+  assert(committedCanaries.read() < (canaryCount as Uint<64>), "EvalSeal: canary quota reached");
+  const dComm = disclose(canaryCommitment);
+  assert(!committedCanarySet.member(dComm), "EvalSeal: duplicate canary commitment");
+  committedCanarySet.insert(dComm);
+  canaryTree.insert(dComm);
+  committedCanaries.increment(1);
+}
+
+export circuit activateBenchmark(): [] {
+  assertOwner();
+  assert(phase == BenchmarkPhase.SETUP, "EvalSeal: benchmark already activated or frozen");
+  assert(committedItems.read() == (requiredItems as Uint<64>), "EvalSeal: commit all required items before activating");
+  assert(committedCanaries.read() == (canaryCount as Uint<64>), "EvalSeal: commit all required canaries before activating");
+  phase = BenchmarkPhase.ACTIVE;
+}
+
+export circuit registerLab(labCommitment: Bytes<32>): [] {
+  assertOwner();
+  assert(phase != BenchmarkPhase.FROZEN, "EvalSeal: benchmark is frozen");
+  const dLab = disclose(labCommitment);
+  assert(!registeredLabs.member(dLab), "EvalSeal: lab already registered");
+  registeredLabs.insert(dLab);
+}
+
+export circuit freezeBenchmark(): [] {
+  assertOwner();
+  assert(phase == BenchmarkPhase.ACTIVE, "EvalSeal: only ACTIVE benchmarks can be frozen");
+  phase = BenchmarkPhase.FROZEN;
+}
+
+// ── Exported AI Lab Circuits ─────────────────────────────────────────────────
+
+export circuit registerModelRun(
+  modelRunId: Bytes<32>,
+  modelWeightsHash: Bytes<32>,
+  trainingCorpusRoot: Field,
+  trainingCorpusSize: Uint<32>
+): [] {
+  assert(phase == BenchmarkPhase.ACTIVE, "EvalSeal: benchmark is not ACTIVE");
+  const labComm = assertRegisteredLab();
+  const dRunId = disclose(modelRunId);
+  const dSize = disclose(trainingCorpusSize);
+  assert(!modelOwners.member(dRunId), "EvalSeal: modelRunId already registered");
+  assert(dSize >= 2 && dSize <= 1024, "EvalSeal: trainingCorpusSize must be in 2..1024");
+
+  modelOwners.insert(dRunId, labComm);
+  modelWeightsCommitments.insert(dRunId, disclose(modelWeightsHash));
+  trainingManifestRoots.insert(dRunId, disclose(trainingCorpusRoot));
+  trainingManifestSizes.insert(dRunId, dSize);
+  cleanSplitVerified.insert(dRunId, default<Counter>);
+  scoredItems.insert(dRunId, default<Counter>);
+  passedItems.insert(dRunId, default<Counter>);
+}
+
+export circuit proveCanaryExclusion(modelRunId: Bytes<32>): [] {
+  assert(phase == BenchmarkPhase.ACTIVE, "EvalSeal: benchmark is not ACTIVE");
+  const dRunId = disclose(modelRunId);
+  assertModelRunOwner(dRunId);
+  assert(!certifiedModels.member(dRunId), "EvalSeal: model run already certified");
+
+  const expectedRoot = trainingManifestRoots.lookup(dRunId);
+  const corpusSize = trainingManifestSizes.lookup(dRunId);
+  const labSk = localSecretKey();
+  const w = getCanaryExclusionWitness();
+
+  // Prove the private canary belongs to `canaryTree` WITHOUT revealing which canary!
+  const canaryComm = computeCanaryCommitment(benchmarkId, w.canaryKey, w.canarySalt);
+  assert(w.canaryPath.leaf == canaryComm, "EvalSeal: canary commitment mismatch with Merkle leaf");
+  const canaryRoot = merkleTreePathRoot<6, Bytes<32>>(w.canaryPath);
+  assert(canaryTree.checkRoot(disclose(canaryRoot)), "EvalSeal: invalid canary Merkle proof");
+
+  // Unlinkable nullifier prevents re-proving the same canary in this model run
+  const nullifier = disclose(computeCanaryNullifier(benchmarkId, dRunId, canaryComm, labSk));
+  assert(!canaryNullifiers.member(nullifier), "EvalSeal: canary already verified for this model run");
+  canaryNullifiers.insert(nullifier);
+
+  // Cryptographically derive leaf indices directly from the Merkle paths
+  const leftIdx = derivePathIndex10(w.leftPath);
+  const rightIdx = derivePathIndex10(w.rightPath);
+
+  // Verify both boundary corpus leaves belong to the pre-committed `trainingCorpusRoot`
+  const leftLeaf = computeCorpusLeaf(w.leftKey, leftIdx);
+  assert(w.leftPath.leaf == leftLeaf, "EvalSeal: left corpus leaf mismatch");
+  const leftRoot = merkleTreePathRoot<10, Bytes<32>>(w.leftPath);
+  assert(leftRoot.field == expectedRoot, "EvalSeal: left leaf not in committed training corpus");
+
+  const rightLeaf = computeCorpusLeaf(w.rightKey, rightIdx);
+  assert(w.rightPath.leaf == rightLeaf, "EvalSeal: right corpus leaf mismatch");
+  const rightRoot = merkleTreePathRoot<10, Bytes<32>>(w.rightPath);
+  assert(rightRoot.field == expectedRoot, "EvalSeal: right leaf not in committed training corpus");
+
+  // Sorted-tree non-membership invariant:
+  //   mode 0: interior gap  — leftIdx + 1 == rightIdx AND leftKey < canaryKey < rightKey
+  //   mode 1: below minimum — leftIdx == 0 AND canaryKey < leftKey
+  //   mode 2: above maximum — rightIdx + 1 == corpusSize AND rightKey < canaryKey
+  assert(w.mode <= 2, "EvalSeal: invalid exclusion proof mode");
+  const interiorOk =
+    (w.mode == 0) &&
+    ((leftIdx + 1) == rightIdx) &&
+    (w.leftKey < w.canaryKey) &&
+    (w.canaryKey < w.rightKey);
+  const belowMinOk =
+    (w.mode == 1) &&
+    (leftIdx == 0) &&
+    (w.canaryKey < w.leftKey);
+  const aboveMaxOk =
+    (w.mode == 2) &&
+    ((rightIdx + 1) == corpusSize) &&
+    (w.rightKey < w.canaryKey);
+
+  assert(interiorOk || belowMinOk || aboveMaxOk, "EvalSeal: canary non-membership proof failed");
+
+  cleanSplitVerified.lookup(dRunId).increment(1);
+}
+
+export circuit submitEvalBatch(modelRunId: Bytes<32>): Uint<8> {
+  assert(phase == BenchmarkPhase.ACTIVE, "EvalSeal: benchmark is not ACTIVE");
+  const dRunId = disclose(modelRunId);
+  assertModelRunOwner(dRunId);
+  assert(!certifiedModels.member(dRunId), "EvalSeal: model run already certified");
+
+  const currentScored = scoredItems.lookup(dRunId).read();
+  assert(currentScored + 4 <= (requiredItems as Uint<64>), "EvalSeal: batch exceeds requiredItems");
+
+  const labSk = localSecretKey();
+
+  // Score 4 distinct items inside ZK; only the aggregate batch pass count is disclosed!
+  const p0 = verifySingleEvalItem(dRunId, 0 as Uint<8>, labSk);
+  const p1 = verifySingleEvalItem(dRunId, 1 as Uint<8>, labSk);
+  const p2 = verifySingleEvalItem(dRunId, 2 as Uint<8>, labSk);
+  const p3 = verifySingleEvalItem(dRunId, 3 as Uint<8>, labSk);
+
+  const batchPasses = disclose((p0 + p1 + p2 + p3) as Uint<8>);
+  scoredItems.lookup(dRunId).increment(4);
+  passedItems.lookup(dRunId).increment(batchPasses as Uint<16>);
+  return batchPasses;
+}
+
+export circuit finalizeCertification(
+  modelRunId: Bytes<32>,
+  claimedScoreBps: Uint<16>
+): Boolean {
+  assert(phase == BenchmarkPhase.ACTIVE, "EvalSeal: benchmark is not ACTIVE");
+  const dRunId = disclose(modelRunId);
+  assertModelRunOwner(dRunId);
+  assert(!certifiedModels.member(dRunId), "EvalSeal: model run already certified");
+
+  assert(
+    cleanSplitVerified.lookup(dRunId).read() == (canaryCount as Uint<64>),
+    "EvalSeal: all contamination-free canary proofs must complete before certification"
+  );
+  const scored = scoredItems.lookup(dRunId).read();
+  assert(
+    scored == (requiredItems as Uint<64>),
+    "EvalSeal: all required evaluation items must be scored before certification"
+  );
+
+  // Verify exact floor division: claimedScoreBps == floor(passed * 10000 / requiredItems)
+  const dBps = disclose(claimedScoreBps);
+  assert(dBps <= 10000, "EvalSeal: claimedScoreBps out of bounds");
+  const passed = passedItems.lookup(dRunId).read();
+  const req64 = requiredItems as Uint<64>;
+  const num = passed * (10000 as Uint<64>);
+  assert((dBps as Uint<64>) * req64 <= num, "EvalSeal: claimedScoreBps too high");
+  assert(((dBps as Uint<64>) + (1 as Uint<64>)) * req64 > num, "EvalSeal: claimedScoreBps too low");
+
+  const didPass = dBps >= passThresholdBps;
+  certifiedModels.insert(dRunId, didPass);
+  certifiedScoreBps.insert(dRunId, dBps);
+  if (didPass) {
+    totalCertified.increment(1);
+  }
+  return didPass;
+}
+
+export circuit grantSelectiveDisclosure(
+  modelRunId: Bytes<32>,
+  disclosureId: Bytes<32>
+): Bytes<32> {
+  const dRunId = disclose(modelRunId);
+  assertModelRunOwner(dRunId);
+  assert(certifiedModels.member(dRunId), "EvalSeal: certify model run before selective disclosure");
+  const dDiscId = disclose(disclosureId);
+  assert(!disclosureCommitments.member(dDiscId), "EvalSeal: disclosureId already used");
+
+  const w = getDisclosureWitness(dRunId);
+  const commitment = disclose(
+    computeDisclosureCommitment(
+      benchmarkId,
+      dRunId,
+      w.auditorPubKey,
+      w.encryptedBundleHash,
+      w.disclosureSalt
+    )
+  );
+  disclosureCommitments.insert(dDiscId, commitment);
+  return commitment;
+}

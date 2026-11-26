@@ -1,0 +1,30 @@
+{
+  "name": "@evalseal/contract",
+  "version": "1.0.0",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "compact": "compactc src/evalseal.compact src/managed/evalseal",
+    "compact:fast": "compactc --skip-zk src/evalseal.compact src/managed/evalseal",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build": "rm -rf dist && tsc -p tsconfig.json && mkdir -p dist/managed/evalseal && cp -Rf src/managed/evalseal/contract src/managed/evalseal/compiler src/managed/evalseal/zkir dist/managed/evalseal/ && mkdir -p dist/managed/evalseal/keys && cp -f src/managed/evalseal/keys/*.verifier dist/managed/evalseal/keys/ 2>/dev/null || true && cp src/evalseal.compact dist/",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@midnight-ntwrk/compact-runtime": "0.21.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.8.2",
+    "vitest": "^3.1.1"
+  }
+}

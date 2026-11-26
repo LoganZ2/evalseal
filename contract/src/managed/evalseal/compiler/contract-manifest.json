@@ -1,0 +1,239 @@
+{
+  "manifest-version": "1",
+  "compiler-version": "0.36.1",
+  "compiler-commit": "7fa3a117c5e7efe9d2c51da04263e5f0b3509144",
+  "language-version": "0.28.0",
+  "runtime-version": "0.21.0",
+  "compiler": {
+    "type": "directory",
+    "contract-info.json": {
+      "type": "file",
+      "size": 27539,
+      "hash": "41688d60cd165b3c9dac60c030b35a2cd0d1f5116e8d1bf8bf9a41cb980891af"
+    }
+  },
+  "contract": {
+    "type": "directory",
+    "index.d.ts": {
+      "type": "file",
+      "size": 17764,
+      "hash": "4605716f1ea875958f5163eba5bd74e879f33c1a3e54e3c7718b6a041fcc35bc"
+    },
+    "index.js": {
+      "type": "file",
+      "size": 493946,
+      "hash": "154dfa17200121eaebc30649ba1f2f4dc86c2e7a47af0e201e3aec45ccb9d313"
+    },
+    "index.js.map": {
+      "type": "file",
+      "size": 15073,
+      "hash": "deeab7a86d9cc8ab7461d2b3b90e54b498eb0a626b8c45f0008e9fce750caa6c"
+    }
+  },
+  "zkir": {
+    "type": "directory",
+    "activateBenchmark.bzkir": {
+      "type": "file",
+      "size": 1248,
+      "hash": "a8029e75fa740b1ca365a6c6f8e081d9ef98a7fde2191f1ba3b3a6e96f8faf5b"
+    },
+    "activateBenchmark.zkir": {
+      "type": "file",
+      "size": 4537,
+      "hash": "63d7187e1bbfbc6477c4849b7975a6c97a3adb2137122ab83e3619c1d77da15c"
+    },
+    "commitCanary.bzkir": {
+      "type": "file",
+      "size": 1970,
+      "hash": "4d21c132c834912bdf469f32f8a4d0a4621e9101671490df280a54d9322653be"
+    },
+    "commitCanary.zkir": {
+      "type": "file",
+      "size": 6610,
+      "hash": "64cfa95c5c0af208b167961d8da61cbd653ff876ae24a1f6546b7d2f7cb78e79"
+    },
+    "commitEvalItem.bzkir": {
+      "type": "file",
+      "size": 1950,
+      "hash": "9160b25781d436d536ef6239856b9d5f638b6eb1a58adbd2ba6286901dee430b"
+    },
+    "commitEvalItem.zkir": {
+      "type": "file",
+      "size": 6590,
+      "hash": "7e761d8011b8cf1c2d855f196576f9ff26751a155f289df3985ce16d9d4c3469"
+    },
+    "finalizeCertification.bzkir": {
+      "type": "file",
+      "size": 3001,
+      "hash": "af3e236b1b57e39d4b60e0f15ef443bfce3cd0af334c04543537b1110c605f37"
+    },
+    "finalizeCertification.zkir": {
+      "type": "file",
+      "size": 9433,
+      "hash": "8c676505e62168c0034054b524c52de5cc9bf8192812429f76a7281a0608f868"
+    },
+    "freezeBenchmark.bzkir": {
+      "type": "file",
+      "size": 766,
+      "hash": "0313f2b76b50dd2ab69c74f633b47b200391c113c5a9f4b21235827ba7204df7"
+    },
+    "freezeBenchmark.zkir": {
+      "type": "file",
+      "size": 2915,
+      "hash": "380aac508ece092a5928a9bcf7553a14b0f0a004b96f701b532114292b32c707"
+    },
+    "grantSelectiveDisclosure.bzkir": {
+      "type": "file",
+      "size": 2007,
+      "hash": "5042d6029d7829cb74c744b975cdeaa33de1bb9bbb0882c20906deb4975c847e"
+    },
+    "grantSelectiveDisclosure.zkir": {
+      "type": "file",
+      "size": 7229,
+      "hash": "1f73cde1e5105ae0f6911f37c427d8eef1ec20b64f1f099676ee9fe42690ac3c"
+    },
+    "proveCanaryExclusion.bzkir": {
+      "type": "file",
+      "size": 10383,
+      "hash": "96a1d9c21e62d6b3cec7528116feb0efc9c5764c3153b7a67803bea67854fab2"
+    },
+    "proveCanaryExclusion.zkir": {
+      "type": "file",
+      "size": 35434,
+      "hash": "ee17926abe8ef32d8f7e12174e42bfe9ba91e17c37e21115ba9b55f1884412e8"
+    },
+    "registerLab.bzkir": {
+      "type": "file",
+      "size": 1125,
+      "hash": "83db4d5cc5c6723e87acaf0390de88de745043a5d857e17937901124f06220e4"
+    },
+    "registerLab.zkir": {
+      "type": "file",
+      "size": 3978,
+      "hash": "bfd81af59fb8a7f0d79d69e39f6a6f6e37e78fd2971627e3ec3edd6684b0a82a"
+    },
+    "registerModelRun.bzkir": {
+      "type": "file",
+      "size": 2618,
+      "hash": "a4c20038b08c9729e63319b3b4dcb561297f1c81260cc3f419b322ff2f938e5b"
+    },
+    "registerModelRun.zkir": {
+      "type": "file",
+      "size": 7425,
+      "hash": "f409235432debb74d9db050f99e89d0b63c6b2cf7cbca47661987e95c4b82032"
+    },
+    "submitEvalBatch.bzkir": {
+      "type": "file",
+      "size": 15708,
+      "hash": "0d40f73b8d6248ba4cbba9059d4688555d131fea144ee3aa19b4e9036e06a507"
+    },
+    "submitEvalBatch.zkir": {
+      "type": "file",
+      "size": 55025,
+      "hash": "248b6a06947f92400bf9ce8fe9d900c2d272347ddbe9ff149934e06e411aa911"
+    }
+  },
+  "keys": {
+    "type": "directory",
+    "activateBenchmark.prover": {
+      "type": "file",
+      "size": 11277808,
+      "hash": "3260738b0ef36cea9ae8d29ebab6262839ddecb272f388e8ed84e5153158a8d9"
+    },
+    "activateBenchmark.verifier": {
+      "type": "file",
+      "size": 2121,
+      "hash": "8d912805c3d3aaebdb8f7db1d2e29305b1ab363e929934f25c4f93213ba8ce77"
+    },
+    "commitCanary.prover": {
+      "type": "file",
+      "size": 11278530,
+      "hash": "b29c99a0b003ef5c6efd1d77330e4868b2e1a770e24e8425319a214acdca7e39"
+    },
+    "commitCanary.verifier": {
+      "type": "file",
+      "size": 2121,
+      "hash": "c5464aa3cf3a1841c7164d4663a0d2b4345a621b6eb16771b1b86d8ab56a07a0"
+    },
+    "commitEvalItem.prover": {
+      "type": "file",
+      "size": 11278510,
+      "hash": "75855a26b1fbd60a23bb0ee6dc3969bcbd1480dcbe6c2ad38bc2001f11b31fb3"
+    },
+    "commitEvalItem.verifier": {
+      "type": "file",
+      "size": 2121,
+      "hash": "10a035876e463672dad0fde68fb2bd17533829ec66c5e5674bf30ba8260498f4"
+    },
+    "finalizeCertification.prover": {
+      "type": "file",
+      "size": 11279561,
+      "hash": "fcfa7184c4c0507dd18823310e20ee0fbedf01895bf47b9b0825b7c75ecf6cf0"
+    },
+    "finalizeCertification.verifier": {
+      "type": "file",
+      "size": 2121,
+      "hash": "f467df637d1e67004e2d20ffb29f4b63071cf617a322b09eb8901d8de119941c"
+    },
+    "freezeBenchmark.prover": {
+      "type": "file",
+      "size": 11277326,
+      "hash": "51ae0fca64011f951176b9614f008d20f6a8bcd740f308f8afc5f15234cf3324"
+    },
+    "freezeBenchmark.verifier": {
+      "type": "file",
+      "size": 2121,
+      "hash": "640acfde908ddf0580f455a7effff5ff8b29d56a21b57ae25ac3235103365491"
+    },
+    "grantSelectiveDisclosure.prover": {
+      "type": "file",
+      "size": 22550759,
+      "hash": "b3219112f16ed2aa93db7a1881157333545fab2a1dc91b03d8d8fa5c580e265a"
+    },
+    "grantSelectiveDisclosure.verifier": {
+      "type": "file",
+      "size": 2121,
+      "hash": "71b94ba35fefd3df3b1673723f762154870cb7365d975cd896bd589226ed643a"
+    },
+    "proveCanaryExclusion.prover": {
+      "type": "file",
+      "size": 45103519,
+      "hash": "0517bf040b91486f81563e00f1b635e8a52bda49031e591878a6a10a0a6eb466"
+    },
+    "proveCanaryExclusion.verifier": {
+      "type": "file",
+      "size": 2121,
+      "hash": "85ab14166f917ce02dc0fe7237e838c199ff0f603641784d21cb19e303d9e9eb"
+    },
+    "registerLab.prover": {
+      "type": "file",
+      "size": 11277685,
+      "hash": "7e6a7fd1396965e569b0e3b848f86e08cf7b1cc3a61dfdc77e9e50183bdae47d"
+    },
+    "registerLab.verifier": {
+      "type": "file",
+      "size": 2121,
+      "hash": "cf93b0c1d16b1b8bf72f230fbfb45e8cf690fbed11b4fd3bf61d53872a2f411b"
+    },
+    "registerModelRun.prover": {
+      "type": "file",
+      "size": 11279178,
+      "hash": "90e7ca3d30f0a926ccfc93c2754f5e90dabeb9afc5a036837c1c60414526f4ce"
+    },
+    "registerModelRun.verifier": {
+      "type": "file",
+      "size": 2121,
+      "hash": "29a94e90c2443f4bf28afb7ec542b5da0b2aeea433d4d7b25ca0e28e76c410da"
+    },
+    "submitEvalBatch.prover": {
+      "type": "file",
+      "size": 90197612,
+      "hash": "94ecb7018b275c12df3f7c44d3831962c86e4ecd79561b80ec0402d566e7d7f1"
+    },
+    "submitEvalBatch.verifier": {
+      "type": "file",
+      "size": 2121,
+      "hash": "921cc43f69fface143e250a8745f50e12c20d2a90774fa19cf1b49dd92d8158d"
+    }
+  }
+}
